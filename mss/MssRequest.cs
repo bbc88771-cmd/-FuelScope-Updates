@@ -1,12 +1,13 @@
 using System.Collections.Generic; using System.Threading;
 using System; using System.Globalization; internal static class MssRequest {
- internal static String login(String name,String hash) {
+ static string key(string value){if(String.IsNullOrWhiteSpace(value))throw new ArgumentException();return "apikey="+Uri.EscapeDataString(value)+"&";}
+ internal static String login(String name,String hash,String apiKey) {
   if(String.IsNullOrWhiteSpace(name))throw new ArgumentException();
-  return "name="+Uri.EscapeDataString(name)+"&pwd_md5="+digest(hash);
+  return key(apiKey)+"name="+Uri.EscapeDataString(name)+"&pwd_md5="+digest(hash);
  }
- internal static String calculator(int user,String hash){
+ internal static String calculator(int user,String hash,String apiKey){
   if(user<=0)throw new ArgumentException();
-  return "user_id="+user+"&pwd_md5="+digest(hash);
+  return key(apiKey)+"user_id="+user+"&pwd_md5="+digest(hash);
  }
  private static String digest(String hash){
   if(hash.Length!=32||!Array.TrueForAll(hash.ToCharArray(),Uri.IsHexDigit))throw new ArgumentException();
@@ -16,7 +17,7 @@ using System; using System.Globalization; internal static class MssRequest {
   return DateTimeOffset.FromUnixTimeSeconds(seconds).UtcDateTime.ToString("dd.MM.yyyy HH:mm:ss",CultureInfo.InvariantCulture);
  }
  internal static String events(int unit,long start,long end){
-  if(unit<=0||start<0||end<=start||end-start>604800)throw new ArgumentException();
+  if(unit<=0||start<0||end<=start||end-start>432000)throw new ArgumentException();
   return "{\"unitID\":"+unit+",\"dtBeg\":{\"type\":\"datetime\",\"v\":\""+utc(start)+"\"},\"dtEnd\":{\"type\":\"datetime\",\"v\":\""+utc(end)+"\"},\"keys\":[\"eventFuelInOut\"]}";
  }
  static readonly Dictionary<int,long> mssNext=new Dictionary<int,long>();

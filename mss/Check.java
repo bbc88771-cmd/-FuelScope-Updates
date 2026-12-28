@@ -1,11 +1,22 @@
 package ru.fuelscope.mobile;
-class Check {public static void main(String[] args)throws Exception{
- long start=System.nanoTime();
- try{MssRequest.load(1,60,0,600,false,json->{throw new java.io.IOException();});}catch(java.io.IOException ok){}
- long error=System.nanoTime();
- if(!MssRequest.load(2,60,0,600,true,json->json).contains("chartFuelLevelData"))throw new Error();
- if(System.nanoTime()-error<1000000000L)throw new Error();
- MssRequest.load(1,60,0,600,false,json->"ok");
- if(System.nanoTime()-error<60000000000L)throw new Error();
- System.out.println("java retry ms "+(System.nanoTime()-start)/1000000);
-}}
+import java.util.*;
+import java.io.*;
+class Check implements MssSync.Store {
+ long due,last;
+ public long due(){return due;}
+ public void due(long n){due=n;}
+ public long cursor(int id){return 0;}
+ public void commit(int id,long end,String s){last=end;}
+ public static void main(String[] args)throws Exception{
+  Check db=new Check();
+  MssSync sync=new MssSync(db);
+  if(!sync.run(5000,false,Arrays.asList(1,1),(id,b)->{
+   if(sync.run(5000,true,Arrays.asList(1),null)||!b.contains("eventFuelInOut"))throw new Error();
+   return "[]";
+  })||db.last!=5000||db.due!=8600||sync.run(8599,false,Arrays.asList(1),null))throw new Error();
+  try{sync.run(8600,false,Arrays.asList(2),(id,b)->{throw new IOException();});throw new Error();}catch(IOException ok){}
+  if(db.due!=8900||!MssRequest.calculator(1,"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","a+b").startsWith("apikey=a%2Bb&"))throw new Error();
+  try{MssRequest.events(1,0,432001);throw new Error();}catch(IllegalArgumentException ok){}
+  System.out.println("Java OK");
+ }
+}
