@@ -25,7 +25,7 @@ function New-List($items){
 function Assert-Test([bool]$ok,[string]$label){if(!$ok){throw "FAIL $label"};Write-Host "PASS $label"}
 function Run($items,$feed=$null,$links=$null){
  if($null -eq $feed){$feed=[Activator]::CreateInstance($feedType,$true)}
- if($null -eq $links){$links=New-Object 'System.Collections.Generic.Dictionary[string,string]'}
+ if($null -eq $links){$links=[System.Collections.Generic.Dictionary[string,string]]::new()}
  $list=New-List $items
  $args=[object[]]::new(6);$args[0]=$list;$args[1]=$feed;$args[2]=$links;$args[3]=[int]10;$args[4]=[decimal]3;$args[5]=[decimal]5
  $pairs=$pairType.GetMethod('Compare').Invoke($null,$args)
@@ -59,3 +59,23 @@ $args=[object[]]::new(2);$args[0]=$l;$args[1]=$true
 $personal=$billingType.GetMethod('Select').Invoke($null,$args)
 $args[1]=$false;$fleet=$billingType.GetMethod('Select').Invoke($null,$args)
 Assert-Test ($personal.Count -eq 2 -and $personal.Contains($a0) -and $personal.Contains($a2) -and $fleet.Count -eq 2 -and $fleet.Contains($a1) -and $fleet.Contains($a3)) 'personal card isolation'
+
+$old=[Reflection.Assembly]::LoadFile((Resolve-Path 'release/FuelScope.exe').Path).GetType('Accounts',$true)
+$new=$a.GetType('Accounts',$true)
+function StaticCall([Type]$t,[string]$method,[object[]]$par){
+ $m=$t.GetMethod($method,[Reflection.BindingFlags]'Static,NonPublic,Public')
+ return $m.Invoke($null,$par)
+}
+$raw=[IO.File]::ReadAllBytes((Resolve-Path 'qa/FuelScope.exe.txt').Path)
+$par=[object[]]::new(1);$par[0]=$raw
+foreach($t in @($old,$new)){
+ $signed=StaticCall $t 'VerifyUpdate' $par
+ Assert-Test ($signed[1] -eq '46' -and $signed[2] -eq '4.2.4' -and $signed[3] -eq (Get-FileHash $Exe).Hash) 'update signature and file'
+}
+StaticCall $old 'Store' @([int]73,'test','fixture',$true)
+$repoPath=StaticCall $old 'RepoFile' @()
+[IO.File]::WriteAllText($repoPath,'example/test')
+StaticCall $old 'PutM' @('last','456')
+Assert-Test ((StaticCall $new 'LoadM' @()) -eq "test`nfixture") 'DPAPI settings'
+Assert-Test ((StaticCall $new 'Repo' @()) -eq 'example/test') 'repo settings'
+Assert-Test ((StaticCall $new 'ReadNum' @('last')) -eq 456) 'MSS cache'
