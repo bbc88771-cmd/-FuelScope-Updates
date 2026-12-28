@@ -1,0 +1,19 @@
+name: FuelScope 4.2.4 Windows regression
+on:
+  push:
+    branches: [qa/windows-424]
+    paths: ['qa/**']
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - shell: powershell
+        run: |
+          $ErrorActionPreference='Stop'
+          if ((Get-FileHash qa/FuelScope.exe).Hash -ne '04f224fe40339b4d41ae7f4e556b3ae1650f77b5832cb0defae10b70e02e5500') {throw 'Wrong executable'}
+          ./qa/WindowsRegression.ps1 -Exe ./qa/FuelScope.exe
