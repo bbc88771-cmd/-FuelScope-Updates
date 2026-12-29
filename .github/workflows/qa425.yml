@@ -1,0 +1,17 @@
+name: Windows 425 checks
+on:
+  push:
+    branches: [qa/windows-425]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - shell: powershell
+        run: |
+          ./qa/MssTransportRegression.ps1 -Exe ./qa/FuelScope.exe
+          ./qa/WindowsRegression.ps1 -Exe ./qa/FuelScope.exe
